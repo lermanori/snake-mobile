@@ -22,14 +22,69 @@
       width: 100%;
       height: 100%;
     }
+    #overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+    #overlay.hidden {
+      display: none;
+    }
+    .overlay-content {
+      text-align: center;
+      color: #fff;
+      font-family: monospace;
+    }
+    .overlay-content h1 {
+      font-size: 40px;
+      margin: 0 0 20px 0;
+    }
+    .overlay-content p {
+      font-size: 24px;
+      margin: 0 0 30px 0;
+    }
+    #play-again {
+      font-family: monospace;
+      font-size: 20px;
+      padding: 15px 30px;
+      background: #2ecc71;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #play-again:hover {
+      background: #27ae60;
+    }
+    #play-again:active {
+      background: #1e8449;
+    }
   </style>
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="overlay" class="hidden">
+    <div class="overlay-content">
+      <h1>GAME OVER</h1>
+      <p id="final-score">Score: 0</p>
+      <button id="play-again">Play again</button>
+    </div>
+  </div>
   <script>
     (function() {
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
+      const overlay = document.getElementById('overlay');
+      const finalScoreEl = document.getElementById('final-score');
+      const playAgainBtn = document.getElementById('play-again');
 
       // Grid configuration
       const GRID_SIZE = 20;
@@ -46,8 +101,18 @@
         rows = Math.floor(canvas.height / cellSize);
       }
 
+      function showOverlay() {
+        finalScoreEl.textContent = 'Score: ' + score;
+        overlay.classList.remove('hidden');
+      }
+
+      function hideOverlay() {
+        overlay.classList.add('hidden');
+      }
+
       function init() {
         resize();
+        hideOverlay();
         const startX = Math.floor(cols / 2);
         const startY = Math.floor(rows / 2);
         snake = [{ x: startX, y: startY }];
@@ -71,6 +136,8 @@
         }
         if (free.length === 0) {
           gameOver = true;
+          draw();
+          showOverlay();
           return;
         }
         food = free[Math.floor(Math.random() * free.length)];
@@ -90,6 +157,7 @@
         if (newHead.x < 0 || newHead.x >= cols || newHead.y < 0 || newHead.y >= rows) {
           gameOver = true;
           draw();
+          showOverlay();
           return;
         }
 
@@ -97,6 +165,7 @@
         if (snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
           gameOver = true;
           draw();
+          showOverlay();
           return;
         }
 
@@ -147,21 +216,6 @@
         ctx.fillStyle = '#fff';
         ctx.font = '20px monospace';
         ctx.fillText('Score: ' + score, 10, 30);
-
-        // Game over message
-        if (gameOver) {
-          ctx.fillStyle = 'rgba(0,0,0,0.7)';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.fillStyle = '#fff';
-          ctx.font = '40px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
-          ctx.font = '24px monospace';
-          ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2 + 20);
-          ctx.font = '18px monospace';
-          ctx.fillText('Tap or swipe to restart', canvas.width / 2, canvas.height / 2 + 60);
-          ctx.textAlign = 'left';
-        }
       }
 
       // Arrow key controls
@@ -222,13 +276,11 @@
 
         // Require minimum swipe distance
         if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) {
-          // Tap: restart if game over
-          if (gameOver) init();
           return;
         }
 
+        // Don't process swipes when game is over (use Play again button)
         if (gameOver) {
-          init();
           return;
         }
 
@@ -262,6 +314,11 @@
       window.addEventListener('resize', function() {
         resize();
         draw();
+      });
+
+      // Play again button click handler
+      playAgainBtn.addEventListener('click', function() {
+        init();
       });
 
       init();
