@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Snake Mobile</title>
   <style>
     * {
@@ -15,6 +15,7 @@
       height: 100%;
       overflow: hidden;
       background: #111;
+      touch-action: none;
     }
     canvas {
       display: block;
@@ -158,7 +159,7 @@
           ctx.font = '24px monospace';
           ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2 + 20);
           ctx.font = '18px monospace';
-          ctx.fillText('Press any arrow key to restart', canvas.width / 2, canvas.height / 2 + 60);
+          ctx.fillText('Tap or swipe to restart', canvas.width / 2, canvas.height / 2 + 60);
           ctx.textAlign = 'left';
         }
       }
@@ -191,6 +192,72 @@
             break;
         }
       });
+
+      // Touch swipe controls
+      let touchStartX = null;
+      let touchStartY = null;
+      const SWIPE_THRESHOLD = 30;
+
+      canvas.addEventListener('touchstart', function(e) {
+        e.preventDefault();
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', function(e) {
+        e.preventDefault();
+        if (touchStartX === null || touchStartY === null) return;
+
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+
+        touchStartX = null;
+        touchStartY = null;
+
+        // Require minimum swipe distance
+        if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) {
+          // Tap: restart if game over
+          if (gameOver) init();
+          return;
+        }
+
+        if (gameOver) {
+          init();
+          return;
+        }
+
+        // Determine swipe direction (horizontal vs vertical)
+        if (Math.abs(dx) > Math.abs(dy)) {
+          // Horizontal swipe
+          if (dx > 0 && direction.x !== -1) {
+            nextDirection = { x: 1, y: 0 }; // Right
+          } else if (dx < 0 && direction.x !== 1) {
+            nextDirection = { x: -1, y: 0 }; // Left
+          }
+        } else {
+          // Vertical swipe
+          if (dy > 0 && direction.y !== -1) {
+            nextDirection = { x: 0, y: 1 }; // Down
+          } else if (dy < 0 && direction.y !== 1) {
+            nextDirection = { x: 0, y: -1 }; // Up
+          }
+        }
+      }, { passive: false });
+
+      // Prevent pinch-zoom and scroll on document level
+      document.addEventListener('touchstart', function(e) {
+        if (e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+      }, { passive: false });
 
       window.addEventListener('resize', function() {
         resize();
