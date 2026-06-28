@@ -25,5 +25,180 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <script>
+    (function() {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      // Grid configuration
+      const GRID_SIZE = 20;
+      const TICK_MS = 150;
+
+      let cols, rows, cellSize;
+      let snake, direction, nextDirection, food, score, gameOver, intervalId;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        cellSize = Math.floor(Math.min(canvas.width / GRID_SIZE, canvas.height / GRID_SIZE));
+        cols = Math.floor(canvas.width / cellSize);
+        rows = Math.floor(canvas.height / cellSize);
+      }
+
+      function init() {
+        resize();
+        const startX = Math.floor(cols / 2);
+        const startY = Math.floor(rows / 2);
+        snake = [{ x: startX, y: startY }];
+        direction = { x: 1, y: 0 };
+        nextDirection = { x: 1, y: 0 };
+        score = 0;
+        gameOver = false;
+        spawnFood();
+        if (intervalId) clearInterval(intervalId);
+        intervalId = setInterval(tick, TICK_MS);
+      }
+
+      function spawnFood() {
+        const free = [];
+        for (let x = 0; x < cols; x++) {
+          for (let y = 0; y < rows; y++) {
+            if (!snake.some(seg => seg.x === x && seg.y === y)) {
+              free.push({ x, y });
+            }
+          }
+        }
+        if (free.length === 0) {
+          gameOver = true;
+          return;
+        }
+        food = free[Math.floor(Math.random() * free.length)];
+      }
+
+      function tick() {
+        if (gameOver) {
+          clearInterval(intervalId);
+          return;
+        }
+
+        direction = nextDirection;
+        const head = snake[0];
+        const newHead = { x: head.x + direction.x, y: head.y + direction.y };
+
+        // Wall collision
+        if (newHead.x < 0 || newHead.x >= cols || newHead.y < 0 || newHead.y >= rows) {
+          gameOver = true;
+          draw();
+          return;
+        }
+
+        // Self collision
+        if (snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
+          gameOver = true;
+          draw();
+          return;
+        }
+
+        snake.unshift(newHead);
+
+        // Check food
+        if (newHead.x === food.x && newHead.y === food.y) {
+          score++;
+          spawnFood();
+        } else {
+          snake.pop();
+        }
+
+        draw();
+      }
+
+      function draw() {
+        ctx.fillStyle = '#111';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw grid lines (subtle)
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= cols; x++) {
+          ctx.beginPath();
+          ctx.moveTo(x * cellSize, 0);
+          ctx.lineTo(x * cellSize, rows * cellSize);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= rows; y++) {
+          ctx.beginPath();
+          ctx.moveTo(0, y * cellSize);
+          ctx.lineTo(cols * cellSize, y * cellSize);
+          ctx.stroke();
+        }
+
+        // Draw food
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(food.x * cellSize + 1, food.y * cellSize + 1, cellSize - 2, cellSize - 2);
+
+        // Draw snake
+        snake.forEach((seg, i) => {
+          ctx.fillStyle = i === 0 ? '#2ecc71' : '#27ae60';
+          ctx.fillRect(seg.x * cellSize + 1, seg.y * cellSize + 1, cellSize - 2, cellSize - 2);
+        });
+
+        // Draw score
+        ctx.fillStyle = '#fff';
+        ctx.font = '20px monospace';
+        ctx.fillText('Score: ' + score, 10, 30);
+
+        // Game over message
+        if (gameOver) {
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#fff';
+          ctx.font = '40px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
+          ctx.font = '24px monospace';
+          ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2 + 20);
+          ctx.font = '18px monospace';
+          ctx.fillText('Press any arrow key to restart', canvas.width / 2, canvas.height / 2 + 60);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // Arrow key controls
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+        }
+
+        if (gameOver) {
+          if (e.key.startsWith('Arrow')) {
+            init();
+          }
+          return;
+        }
+
+        switch (e.key) {
+          case 'ArrowUp':
+            if (direction.y !== 1) nextDirection = { x: 0, y: -1 };
+            break;
+          case 'ArrowDown':
+            if (direction.y !== -1) nextDirection = { x: 0, y: 1 };
+            break;
+          case 'ArrowLeft':
+            if (direction.x !== 1) nextDirection = { x: -1, y: 0 };
+            break;
+          case 'ArrowRight':
+            if (direction.x !== -1) nextDirection = { x: 1, y: 0 };
+            break;
+        }
+      });
+
+      window.addEventListener('resize', function() {
+        resize();
+        draw();
+      });
+
+      init();
+    })();
+  </script>
 </body>
 </html>
